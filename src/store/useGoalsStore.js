@@ -31,7 +31,6 @@ import {
   monthKeyOf,
   localMonthKey,
   localDayKey,
-  localMidnightISO,
   paddedDayKey,
   dateOfMonthKey,
   prevMonthKey,
@@ -1188,13 +1187,27 @@ export const useGoalsStore = create(
       // ── CRUD actions (operate on categories, sync if authed) ──
       updateAction: (catId, idx, field, value) => {
         const cats = get().categories;
+        const action = cats.find((c) => c.id === catId)?.actions?.[idx];
+        // A daily action edited directly (log dialog, inline editor) must stamp
+        // its window too, otherwise a reload sees current > 0 with no stamp
+        // from today and checkDailyResets wipes the edit back to 0. It must be
+        // stamped LOCALLY, not just sent to the server: the next reload's
+        // checkDailyResets runs before the session/refresh response arrives.
+        const stamped =
+          action &&
+          ((field === "current" && action.resetType === "daily") ||
+            (field === "resetType" && value === "daily" && Number(action.current) > 0))
+            ? new Date().toISOString()
+            : null;
         const next = replaceCategory(cats, catId, (cat) => {
-          const action = cat.actions[idx];
-          if (action) action[field] = field === "current" ? Number(value) : value;
+          const a = cat.actions[idx];
+          if (a) {
+            a[field] = field === "current" ? Number(value) : value;
+            if (stamped) a.lastResetAt = stamped;
+          }
           return cat;
         });
         if (next === cats) return;
-        const action = cats.find((c) => c.id === catId)?.actions?.[idx];
         const serverId = action && !String(action.id || "").startsWith("tmp-") ? action.id : null;
         const newValue = next.find((c) => c.id === catId)?.actions?.[idx]?.[field];
         get().commit(next, {
@@ -1209,6 +1222,7 @@ export const useGoalsStore = create(
                   // legitimate; the server rejects a bare 0 so a buggy client
                   // cannot wipe a month, and this is the client asking for it.
                   ...(field === "current" ? { allowZeroed: true } : {}),
+                  ...(stamped ? { lastResetAt: stamped } : {}),
                 },
               }
             : null,
@@ -1221,9 +1235,16 @@ export const useGoalsStore = create(
         const step = amount ?? action.incrementBy ?? 1;
         const safeTarget = action.target > 0 ? action.target : 1;
         const nextVal = Math.max(0, Math.min(action.current + step, safeTarget));
+        const stamp = action.resetType === "daily" ? new Date().toISOString() : null;
         const next = replaceCategory(get().categories, catId, (cat) => {
           const a = cat.actions[idx];
-          if (a) a.current = nextVal;
+          if (a) {
+            a.current = nextVal;
+            // Stamp LOCALLY too: on reload checkDailyResets runs from the
+            // persisted blob before the server refresh arrives, and a missing
+            // stamp made it wipe the check-off back to 0 and queue that 0.
+            if (stamp) a.lastResetAt = stamp;
+          }
           return cat;
         });
         const serverId = action && !String(action.id || "").startsWith("tmp-") ? action.id : null;
@@ -1232,7 +1253,11 @@ export const useGoalsStore = create(
         // so the very next load saw a stale window and reset the edit away —
         // which looked like the first tap of the day was being rejected.
         const patch = { current: nextVal };
-        if (action.resetType === "daily") patch.lastResetAt = localMidnightISO(new Date());
+        if (stamp) patch.lastResetAt = stamp;
+        // Stepping a monthly counter down to 0 is a deliberate edit; the server
+        // only accepts zeroing it with allowZeroed (otherwise it 400s and the
+        // silent 4xx drop left local at 0 while the server stayed at 1).
+        if (nextVal === 0 && action.resetType === "monthly") patch.allowZeroed = true;
         get().commit(next, {
           op: serverId ? "action/update" : null,
           args: serverId ? { id: serverId, body: patch } : null,
@@ -1270,7 +1295,7 @@ export const useGoalsStore = create(
             const last = a.lastResetAt ? new Date(a.lastResetAt) : null;
             if (last && sameDay(last)) return a;
             resets.push({ id: a.id, server: !String(a.id || "").startsWith("tmp-") });
-            return { ...a, current: 0, lastResetAt: localMidnightISO(today) };
+            return { ...a, current: 0, lastResetAt: new Date().toISOString() };
           });
           return { ...cat, actions };
         });
@@ -1278,7 +1303,7 @@ export const useGoalsStore = create(
         get().commit(next);
         for (const r of resets) {
           if (!r.server) continue;
-          get().enqueue({ op: "action/update", args: { id: r.id, body: { current: 0, lastResetAt: localMidnightISO(today) } } });
+          get().enqueue({ op: "action/update", args: { id: r.id, body: { current: 0, lastResetAt: new Date().toISOString() } } });
         }
       },
 
@@ -1375,7 +1400,7 @@ export const useGoalsStore = create(
           ...cat,
           expanded: true,
           actions: (cat.actions || []).map((a) =>
-            a.current ? { ...a, current: 0, lastResetAt: localMidnightISO(new Date()) } : a
+            a.current ? { ...a, current: 0, lastResetAt: new Date().toISOString() } : a
           ),
           results: (cat.results || []).map((r) => (r.current ? { ...r, current: 0 } : r)),
           rewards: (cat.rewards || []).map((r) =>

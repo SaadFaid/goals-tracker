@@ -154,6 +154,84 @@ describe("goal store actions", () => {
     expect(useGoalsStore.getState().categories[0].actions[0].current).toBe(1);
   });
 
+  it("stamps a checked-off daily action locally so a reload keeps it", () => {
+    seedState({
+      isGuest: false,
+      pendingMutations: [],
+      categories: [
+        {
+          id: "cat-1",
+          name: "Focus",
+          dotColor: "green",
+          expanded: true,
+          isRewards: false,
+          actions: [makeAction({ resetType: "daily", actionType: "check", current: 0, target: 1 })],
+          results: [],
+          rewards: [],
+        },
+      ],
+    });
+    useGoalsStore.getState().incrementAction("cat-1", 0, 1);
+    const action = useGoalsStore.getState().categories[0].actions[0];
+    expect(action.current).toBe(1);
+    expect(action.lastResetAt).toBeTruthy();
+    const queued = useGoalsStore.getState().pendingMutations.at(-1);
+    expect(queued.args.body.lastResetAt).toBe(action.lastResetAt);
+    // Simulates the next page load's early checkDailyResets before sync.
+    useGoalsStore.getState().checkDailyResets();
+    expect(useGoalsStore.getState().categories[0].actions[0].current).toBe(1);
+  });
+
+  it("stamps a daily action edited directly via updateAction", () => {
+    seedState({
+      isGuest: false,
+      pendingMutations: [],
+      categories: [
+        {
+          id: "cat-1",
+          name: "Focus",
+          dotColor: "green",
+          expanded: true,
+          isRewards: false,
+          actions: [makeAction({ resetType: "daily", actionType: "amount", current: 0, target: 30 })],
+          results: [],
+          rewards: [],
+        },
+      ],
+    });
+    useGoalsStore.getState().updateAction("cat-1", 0, "current", 30);
+    const action = useGoalsStore.getState().categories[0].actions[0];
+    expect(action.current).toBe(30);
+    expect(action.lastResetAt).toBeTruthy();
+    const queued = useGoalsStore.getState().pendingMutations.at(-1);
+    expect(queued.args.body.lastResetAt).toBe(action.lastResetAt);
+    useGoalsStore.getState().checkDailyResets();
+    expect(useGoalsStore.getState().categories[0].actions[0].current).toBe(30);
+  });
+
+  it("allows stepping a monthly action down to zero", () => {
+    seedState({
+      isGuest: false,
+      pendingMutations: [],
+      categories: [
+        {
+          id: "cat-1",
+          name: "Work",
+          dotColor: "green",
+          expanded: true,
+          isRewards: false,
+          actions: [makeAction({ resetType: "monthly", current: 1, target: 30 })],
+          results: [],
+          rewards: [],
+        },
+      ],
+    });
+    useGoalsStore.getState().incrementAction("cat-1", 0, -1);
+    expect(useGoalsStore.getState().categories[0].actions[0].current).toBe(0);
+    const queued = useGoalsStore.getState().pendingMutations.at(-1);
+    expect(queued.args.body.allowZeroed).toBe(true);
+  });
+
   it("claims and unclaims a reward immutably", () => {
     seedState({
       categories: [

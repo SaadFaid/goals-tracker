@@ -147,6 +147,16 @@ router.patch("/:id", async (req, res, next) => {
     if (req.body.lastResetAt !== undefined) {
       data.lastResetAt = req.body.lastResetAt ? new Date(req.body.lastResetAt) : null;
     }
+    // A daily action with progress must carry a fresh reset stamp. Older
+    // clients sent current > 0 without lastResetAt; the next load then treated
+    // the row as stale and wiped it back to 0. Stamp it server-side if missing.
+    const effectiveResetType = req.body.resetType ?? action.resetType;
+    const dailyProgressNeedsStamp =
+      effectiveResetType === "daily" &&
+      req.body.lastResetAt === undefined &&
+      ((req.body.current !== undefined && req.body.current > 0) ||
+        (req.body.resetType === "daily" && action.current > 0));
+    if (dailyProgressNeedsStamp) data.lastResetAt = new Date();
     if (req.body.sortOrder !== undefined) {
       assert(isNonNegativeNumber(req.body.sortOrder), 400, "sortOrder must be non-negative");
       data.sortOrder = req.body.sortOrder;
