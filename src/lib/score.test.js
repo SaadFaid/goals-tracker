@@ -116,11 +116,14 @@ describe("score math matches the server calculation engine", () => {
   it("uses identical status thresholds", () => {
     const cases = [
       [60, 50, "AHEAD"],
-      [53, 50, "AHEAD"],
+      [54, 50, "AHEAD"],
+      [53, 50, "ON TRACK"],
       [50, 50, "ON TRACK"],
       [48, 50, "ON TRACK"],
-      [47, 50, "BEHIND"],
-      [46, 50, "BEHIND"],
+      [47, 50, "ON TRACK"],
+      [46, 50, "ON TRACK"],
+      [0, 3, "ON TRACK"],
+      [45, 50, "BEHIND"],
       [10, 50, "BEHIND"],
     ];
     for (const [actual, expected, label] of cases) {

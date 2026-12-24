@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
+import { statusOf } from "../lib/score";
 import { useGoalsStore } from "../store/useGoalsStore";
 import { IconFlame } from "./Icons";
 import ChallengeCategories from "./ChallengeCategories";
 import { readChallengeCache, writeChallengeCache } from "../lib/challengeCache";
+import { fmtDelta } from "./challenge/challengeUtils";
 
 // Dashboard card for the challenge. When there is no challenge yet it is the
 // visible "Start a challenge with a friend" call to action; when a challenge is
@@ -16,12 +18,6 @@ const fmtDate = (key) => {
   const d = new Date(`${key}T00:00:00.000Z`);
   if (Number.isNaN(d.getTime())) return key;
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
-};
-
-const fmtDelta = (value) => {
-  const n = Math.round(Number(value) || 0);
-  const sign = n > 0 ? "+" : n < 0 ? "-" : "±";
-  return `${sign}${Math.abs(n)}%`;
 };
 
 const goldChip = {
@@ -346,7 +342,8 @@ export default function ChallengeSpotlight({ onOpen, refreshKey = 0, paused = fa
               <span
                 className="px-2 py-0.5 rounded-full font-semibold tabular-nums"
                 style={
-                  Number(you.delta) < 0 || Number(partner.delta) < 0
+                  statusOf(Math.round(Number(you.percent) || 0), Math.round(active.expected)) === "BEHIND" ||
+                  statusOf(Math.round(Number(partner.percent) || 0), Math.round(active.expected)) === "BEHIND"
                     ? goldChip
                     : { background: "var(--color-sunken)", color: "var(--color-text-secondary)" }
                 }

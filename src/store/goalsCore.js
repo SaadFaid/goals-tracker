@@ -235,7 +235,16 @@ export function replaceCategory(cats, catId, mutator) {
 // Client seed uses `color` hex; normalize to `dotColor` token and add fields
 // components/schema expect. `isRewards` defaults to false.
 const HEX_TO_DOT = {
-  // Current light sea-glass seed colors.
+  // Current bright seed colors.
+  "#2dd4bf": "turquoise",
+  "#60a5fa": "blue",
+  "#c084fc": "purple",
+  "#4ade80": "green",
+  "#f472b6": "pink",
+  "#fb923c": "orange",
+  "#facc15": "yellow",
+  "#fb7185": "red",
+  // Older sea-glass seeds: keep mapping so saved guest data migrates cleanly.
   "#0b7c73": "turquoise",
   "#2b6f96": "blue",
   "#7a4c9e": "purple",
@@ -245,9 +254,8 @@ const HEX_TO_DOT = {
   "#c2951b": "yellow",
   "#b4234f": "red",
   // Older saved seeds: keep mapping so existing guest data migrates cleanly.
-  "#6df5e3": "turquoise",
-  "#2dd4bf": "turquoise",
   "#ffffff": "white",
+  "#6df5e3": "turquoise",
   "#4d8dff": "blue",
   "#b44cff": "purple",
   "#63e94f": "green",

@@ -20,9 +20,10 @@ export const fmtDate = (key) => {
 };
 
 export const fmtDelta = (value) => {
+  // Gap to pace is in percentage points, not a percent of the goal.
   const n = Math.round(Number(value) || 0);
   const sign = n > 0 ? "+" : n < 0 ? "-" : "±";
-  return `${sign}${Math.abs(n)}%`;
+  return `${sign}${Math.abs(n)} pts`;
 };
 
 export const chipTones = {
