@@ -12,7 +12,7 @@ const REPEAT_MS = 10_000;
 const SF =
   "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui, sans-serif";
 
-import { SOUNDS, fireIdle, hasNotifPerm, soundIdFrom, getCtx } from "../lib/pomodoroAudio";
+import { SOUNDS, fireIdle, hasNotifPerm, soundIdFrom, preloadSound, stopSound } from "../lib/pomodoroAudio";
 import { focusAlert, nextPhase, normalizePhase, normalizeTimerState } from "../lib/pomodoroState";
 
 function pad2(n) {
@@ -161,6 +161,8 @@ export default function Pomodoro() {
     setTRunning(!!next.tRunning);
     setTEndAt(toMs(next.tEndAt));
     setTHold(next.tHold || 0);
+    stopSound();
+    clearInterval(repeatRef.current);
     setAlert(null);
   }, [identity]);
 
@@ -256,10 +258,7 @@ export default function Pomodoro() {
   /* ---------- alert machinery: play, repeat, notify ---------- */
 
   const fireSound = () => {
-    const sound = SOUNDS.find((x) => x.id === soundRef.current) || SOUNDS[0];
-    const ctx = getCtx();
-    if (ctx && ctx.state === "suspended") ctx.resume();
-    sound.play();
+    fireIdle(soundRef.current);
   };
 
   const pushNotif = (kind, label) => {
@@ -289,6 +288,7 @@ export default function Pomodoro() {
   };
 
   const dismissAlert = () => {
+    stopSound();
     setAlert(null);
     clearInterval(repeatRef.current);
   };
@@ -296,7 +296,10 @@ export default function Pomodoro() {
   useEffect(() => {
     // Cached alert from a previous visit: fire it on load so it "shows".
     if (alert) startAlert(alert);
-    return () => clearInterval(repeatRef.current);
+    return () => {
+      stopSound();
+      clearInterval(repeatRef.current);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -314,8 +317,7 @@ export default function Pomodoro() {
   const startFocus = () => {
     if ((phase === "work" && workM <= 0) || (phase === "break" && breakM <= 0)) return;
     dismissAlert();
-    const ctx = getCtx();
-    if (ctx && ctx.state === "suspended") ctx.resume();
+    preloadSound(soundRef.current);
     if ("Notification" in window && Notification.permission === "default") {
       Notification.requestPermission().then(setNotif);
     }
@@ -364,8 +366,7 @@ export default function Pomodoro() {
     const resumeMs = tHold > 0 ? tHold : tTotal;
     if (resumeMs <= 0) return;
     dismissAlert();
-    const ctx = getCtx();
-    if (ctx && ctx.state === "suspended") ctx.resume();
+    preloadSound(soundRef.current);
     if (notif && "Notification" in window && Notification.permission === "default") {
       Notification.requestPermission().then(setNotif);
     }
@@ -398,8 +399,7 @@ export default function Pomodoro() {
     if (r !== undefined) {
       if (r) {
         dismissAlert();
-        const ctx = getCtx();
-        if (ctx && ctx.state === "suspended") ctx.resume();
+        preloadSound(soundRef.current);
         if ("Notification" in window && Notification.permission === "default") {
           Notification.requestPermission().then(setNotif);
         }
