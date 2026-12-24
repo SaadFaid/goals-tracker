@@ -6,7 +6,6 @@ import {
   checkRewardUnlock,
   computeOverallPct,
   aggregateResultsPct,
-  statusOf,
 } from "../lib/score";
 import { dotColorToHex } from "../lib/categoryColors";
 import { IconPrint, IconClose } from "./Icons";
@@ -365,18 +364,12 @@ export default function PrintReport({ cats, dashboard, logs, selectedMonth, user
   const daysShown = monthStats?.daysInMonth ?? daysTotal;
 
   const diff = monthStats ? Math.round(monthStats.actual) - Math.round(monthStats.expected) : null;
-  const status = !monthStats ? "empty" : statusOf(Math.round(monthStats.actual), Math.round(monthStats.expected));
+  const status = !monthStats ? "empty" : diff >= 1 ? "AHEAD" : diff <= -1 ? "BEHIND" : "ON TRACK";
   const STATUS_WORDS = { AHEAD: "Ahead", "ON TRACK": "On Track", BEHIND: "Behind", empty: "No data" };
   const STATUS_COLORS = { AHEAD: PAPER.accent, "ON TRACK": "#18794E", BEHIND: "#B4234F", empty: "#7E948F" };
   const statusWord = STATUS_WORDS[status];
   const delta = diff;
-  const deltaColor = !monthStats
-    ? "#7E948F"
-    : status === "AHEAD"
-      ? PAPER.accent
-      : status === "BEHIND"
-        ? "#B4234F"
-        : "#5B746E";
+  const deltaColor = !monthStats ? "#7E948F" : delta >= 1 ? PAPER.accent : delta <= -1 ? "#B4234F" : "#5B746E";
 
   // Rings mirroring the dashboard StatsBar.
   const actives = (cats || []).filter((c) => !c.isRewards);
@@ -474,7 +467,7 @@ export default function PrintReport({ cats, dashboard, logs, selectedMonth, user
               </div>
               <div className="pl-readout" style={{ color: deltaColor }}>
                 {diff === null ? "—" : diff === 0 ? "±0" : diff > 0 ? `+${diff}` : diff}
-                <span style={{ fontSize: 22, fontWeight: 600, marginLeft: 3 }}>pts</span>
+                <span style={{ fontSize: 22, fontWeight: 600, marginLeft: 3 }}>%</span>
               </div>
               <div className="pl-status" style={{ color: STATUS_COLORS[status] }}>{statusWord}</div>
               <div className="pl-rail">

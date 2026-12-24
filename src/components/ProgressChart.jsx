@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { userData } from "../data/goals";
 import { useGoalsStore } from "../store/useGoalsStore";
-import { statusOf, aggregateResultsPct } from "../lib/score";
+import { aggregateResultsPct } from "../lib/score";
 import { IconBolt, IconFire, IconCheckCircle } from "./Icons";
 
 const ACCENT = "var(--chart-accent)"; // deep teal — today marker and ahead status
@@ -160,9 +160,12 @@ export default function ProgressChart({ logs, dashboard }) {
   const gridLines = [0, 25, 50, 75, 100];
 
   const expectedToday = expectedAt(today);
-  const expectedTodayRounded = Math.round(expectedToday);
-  const ptsDelta = Math.round((Number(liveScore) || 0) - expectedTodayRounded);
-  const lastStatus = statusOf(Number(liveScore) || 0, expectedTodayRounded);
+  const lastStatus =
+    liveScore >= expectedToday + 3
+      ? "AHEAD"
+      : liveScore <= expectedToday - 3
+      ? "BEHIND"
+      : "ON TRACK";
 
   const handleMove = (e) => {
     if (today < 1) {
@@ -369,14 +372,14 @@ export default function ProgressChart({ logs, dashboard }) {
         </span>
         <span className="inline-flex items-center gap-1.5" style={{ color: "var(--color-text-secondary)" }}>
           <span className="w-3" style={{ borderTop: `1px dashed ${EXPECTED}` }} />
-          Pace <span style={{ color: "var(--color-text-primary)" }}>{expectedTodayRounded}%</span>
+          Pace <span style={{ color: "var(--color-text-primary)" }}>{Math.round(expectedToday)}%</span>
         </span>
         <span
           className="inline-flex items-center gap-1 font-bold"
           style={{ color: STATUS_COLORS[lastStatus] }}
         >
-          {ptsDelta >= 0 ? "+" : ""}
-          {ptsDelta} pts
+          {liveScore - expectedToday >= 0 ? "+" : ""}
+          {Math.round(liveScore - expectedToday)} pts
         </span>
       </div>
 

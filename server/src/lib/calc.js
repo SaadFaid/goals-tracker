@@ -67,10 +67,8 @@ export function getDaysInMonth(date, monthOffset = 0) {
 }
 
 export function getStatus(actual, expected, tolerance = 3) {
-  // Equal to the tolerance band still counts as on pace (e.g. 0% vs a 3%
-  // day-1 pace); only a gap strictly wider than the band is ahead/behind.
-  if (actual > expected + tolerance) return "AHEAD";
-  if (actual < expected - tolerance) return "BEHIND";
+  if (actual >= expected + tolerance) return "AHEAD";
+  if (actual <= expected - tolerance) return "BEHIND";
   return "ON TRACK";
 }
 

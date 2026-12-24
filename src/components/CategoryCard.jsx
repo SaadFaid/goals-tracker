@@ -43,7 +43,7 @@ function ActionRow({ item, color, onUpdate, onFieldChange, onDelete, onIncrement
         <div className="flex items-center gap-2 min-w-0 flex-1 basis-[200px]">
           <DragGrip show={editable} />
           <CheckCircle pct={pct} done={done} onTap={isCheck ? toggleCheck : () => onIncrement()} onOpenMenu={editable ? () => setMenu(true) : undefined} />
-          <span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} />
+          <span className="w-2 h-2 rounded-full shrink-0" style={{ background: color, boxShadow: "inset 0 0 0 1px rgba(var(--tint-rgb), 0.18)" }} />
           <span
             className="text-muted break-words min-w-0 flex-1 transition-all"
             style={done ? { opacity: 0.6, textDecoration: "line-through" } : undefined}
@@ -273,7 +273,7 @@ function ResultRow({ item, color, onUpdate, onFieldChange, onDelete, onIncrement
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs mb-1 pr-6">
           <div className="flex items-center gap-2 min-w-0 flex-1 basis-[200px]">
             <DragGrip show={editable} />
-            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} />
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: color, boxShadow: "inset 0 0 0 1px rgba(var(--tint-rgb), 0.18)" }} />
           <span className="text-muted break-words min-w-0 flex-1">
             {editable ? (
               <EditableText value={item.label} onChange={(v) => onFieldChange("label", v)} ariaLabel="Edit result label" />
@@ -615,7 +615,8 @@ function AddForm({ type, onAdd, onCancel }) {
   const open = category.expanded !== false;
   // Card accent: dotColor drives the border-left line + name/% text color.
   const headerSwatch = dotColorToHex(category.dotColor);
-  const headerColor = dotColorToInk(category.dotColor);
+  const headerInk = dotColorToInk(category.dotColor);
+  const headerColor = headerSwatch;
   const pct = Math.round(categoryPct(category));
   const weightsSum = category.isRewards ? 100 : categoryWeightsSum(category);
   const weightsOff = !category.isRewards && (category.actions || []).length > 0 && weightsSum !== 100;
@@ -653,7 +654,7 @@ function AddForm({ type, onAdd, onCancel }) {
       onDragOver={onDragOver}
       onDrop={onDrop}
       onDragEnd={onDragEnd}
-        style={{ background: "transparent", borderLeft: "4px solid " + headerColor, cursor: editMode ? "grab" : undefined }}
+        style={{ "--cat-accent": headerSwatch, "--cat-ink": headerInk, background: "transparent", borderLeft: "4px solid " + headerColor, cursor: editMode ? "grab" : undefined }}
       >
       <div className="w-full flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-4 py-3.5" style={{
         backgroundColor: "transparent",
@@ -770,10 +771,10 @@ function AddForm({ type, onAdd, onCancel }) {
               )}
             </span>
           ) : (
-            <span className="font-bold text-base mono" style={{ color: headerColor }}>{pct}%</span>
+            <span className="font-bold text-base mono cat-accent-text">{pct}%</span>
           )}
 
-          <button onClick={() => onToggle(category.id)} aria-expanded={open} aria-label="Toggle category" className="cursor-pointer" style={{ color: headerColor }}>
+          <button onClick={() => onToggle(category.id)} aria-expanded={open} aria-label="Toggle category" className="cursor-pointer cat-accent-text">
             <Chevron open={open} />
           </button>
         </div>
@@ -828,7 +829,7 @@ function AddForm({ type, onAdd, onCancel }) {
           ) : (
             <>
               <div className="mb-4">
-                <h3 className="caption text-text-tertiary font-semibold mb-2" style={{ color: headerColor }}>
+                <h3 className="caption text-text-tertiary font-semibold mb-2 cat-accent-text">
                   Actions · Scored
                 </h3>
                 {(category.actions || []).length === 0 ? (
@@ -864,7 +865,7 @@ function AddForm({ type, onAdd, onCancel }) {
               </div>
 
               <div>
-                <h3 className="caption text-text-tertiary font-semibold mb-2" style={{ color: headerColor }}>
+                <h3 className="caption text-text-tertiary font-semibold mb-2 cat-accent-text">
                   Results · Tracked
                 </h3>
                 {(category.results || []).length === 0 ? (

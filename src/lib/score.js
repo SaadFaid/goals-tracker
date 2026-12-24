@@ -75,10 +75,8 @@ export function expectedPct(date = new Date()) {
 }
 
 export function statusOf(actualPct, expPct, tolerance = 3) {
-  // Equal to the tolerance band still counts as on pace (e.g. 0% vs a 3%
-  // day-1 pace); only a gap strictly wider than the band is ahead/behind.
-  if (actualPct > expPct + tolerance) return "AHEAD";
-  if (actualPct < expPct - tolerance) return "BEHIND";
+  if (actualPct >= expPct + tolerance) return "AHEAD";
+  if (actualPct <= expPct - tolerance) return "BEHIND";
   return "ON TRACK";
 }
 

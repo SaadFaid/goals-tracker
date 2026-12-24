@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { statusOf } from "../lib/score";
 import { useGoalsStore } from "../store/useGoalsStore";
 import { IconInbox } from "./Icons";
 
@@ -58,7 +57,7 @@ export default function ProgressBar() {
 
   const hasData = !!monthStats;
   const diff = hasData ? Math.round(monthStats.actual) - Math.round(monthStats.expected) : null;
-  const status = !hasData ? "empty" : statusOf(Math.round(monthStats.actual), Math.round(monthStats.expected));
+  const status = !hasData ? "empty" : diff >= 1 ? "AHEAD" : diff <= -1 ? "BEHIND" : "ON TRACK";
   const STATUS_WORDS = { AHEAD: "Ahead", "ON TRACK": "On Track", BEHIND: "Behind", empty: "No data" };
   const STATUS_COLORS = {
     AHEAD: "var(--chart-accent)",
@@ -69,15 +68,11 @@ export default function ProgressBar() {
   const statusWord = STATUS_WORDS[status];
   const statusFill = STATUS_COLORS[status];
 
-  // Big readout is the gap to pace in percentage points, not a percent:
-  // staying inside the ±3-point tolerance is on pace, so a fresh day-1
-  // challenge reads "On Track" instead of red.
   const delta = diff;
-  const deltaColor = !hasData || status === "ON TRACK"
-    ? "var(--color-text-tertiary)"
-    : status === "AHEAD"
-    ? "var(--chart-accent)"
-    : "var(--chart-danger)";
+  const deltaColor = !hasData ? "var(--color-text-tertiary)"
+    : delta >= 1 ? "var(--chart-accent)"
+    : delta <= -1 ? "var(--chart-danger)"
+    : "var(--color-text-tertiary)";
 
   return (
     <section
@@ -113,7 +108,7 @@ export default function ProgressBar() {
                 letterSpacing: "-0.03em",
               }}>
                 {delta === 0 ? "±0" : delta > 0 ? `+${delta}` : delta}
-                <span style={{ fontSize: 28, color: deltaColor, fontWeight: 500, marginLeft: 4 }}>pts</span>
+                <span style={{ fontSize: 28, color: deltaColor, fontWeight: 500, marginLeft: 4 }}>%</span>
               </span>
             </span>
             <div className="pb-1">

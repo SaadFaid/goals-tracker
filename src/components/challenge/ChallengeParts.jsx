@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { api } from "../../lib/api";
-import { statusOf } from "../../lib/score";
 import { IconFlame } from "../Icons";
 import { fmtDate, fmtDelta, chipTones, ghostBtn } from "./challengeUtils";
 
@@ -36,9 +35,6 @@ export function Bar({ percent, tone, expected = null }) {
 export function SideCard({ label, m, highlight, showPace = false }) {
   const exp = showPace && m?.expected != null ? Math.max(0, Math.min(100, Number(m.expected) || 0)) : null;
   const delta = Number(m?.delta) || 0;
-  // Only a gap wider than the ±3-point pace tolerance counts as behind.
-  const behindPace =
-    exp != null && statusOf(Math.round(Number(m?.percent) || 0), Math.round(exp)) === "BEHIND";
   return (
     <div
       className="rounded-xl p-3 flex flex-col"
@@ -71,7 +67,7 @@ export function SideCard({ label, m, highlight, showPace = false }) {
       </div>
       <div className="mt-2 flex flex-wrap gap-1">
         {exp != null && (
-          <Chip tone={behindPace ? "warn" : "neutral"}>
+          <Chip tone={delta < 0 ? "warn" : "neutral"}>
             Pace {exp}% · {fmtDelta(delta)}
           </Chip>
         )}

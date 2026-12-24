@@ -1385,3 +1385,8 @@ html[data-theme="dark"] .print-overlay { background-image: var(--ambient-image);
     -webkit-backdrop-filter: none !important;
   }
 }
+
+/* Category accent text: bright category color in dark theme, darker ink on light. */
+.cat-accent-text { color: var(--cat-ink); }
+html[data-theme="dark"] .cat-accent-text { color: var(--cat-accent); }
+
