@@ -7,7 +7,7 @@ const router = Router();
 router.use(requireAuth);
 
 const DEFAULTS = {
-  workM: 25, breakM: 5, soundId: "chime", phase: "focus", pomodoros: 0,
+  workM: 25, breakM: 5, soundId: "mix", phase: "focus", pomodoros: 0,
   repeat: true, mode: "focus", fRunning: false, fEndAt: null, fHold: 0,
   tH: 0, tM: 0, tS: 0, tRunning: false, tEndAt: null, tHold: 0,
 };

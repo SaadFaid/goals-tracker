@@ -38,7 +38,7 @@ function loadState() {
       s = legacy;
     }
   }
-  const base = { workM: 25, breakM: 5, soundId: "tritone", phase: "work", pomodoros: 0, repeat: true, mode: "focus", fRunning: false, fEndAt: null, fHold: 0, tH: 0, tM: 10, tS: 0, tRunning: false, tEndAt: null };
+  const base = { workM: 25, breakM: 5, soundId: "mix", phase: "work", pomodoros: 0, repeat: true, mode: "focus", fRunning: false, fEndAt: null, fHold: 0, tH: 0, tM: 10, tS: 0, tRunning: false, tEndAt: null };
   if (!s || typeof s !== "object") return base;
   const tEndNow = Date.now();
   return {
