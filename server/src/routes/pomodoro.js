@@ -2,18 +2,11 @@ import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.js";
 import { cleanText } from "../validation/validate.js";
+import { DEFAULTS, normalizeTimer } from "../lib/pomodoroState.js";
 
 const router = Router();
 router.use(requireAuth);
 
-const DEFAULTS = {
-  workM: 25, breakM: 5, soundId: "mix", phase: "focus", pomodoros: 0,
-  repeat: true, mode: "focus", fRunning: false, fEndAt: null, fHold: 0,
-  tH: 0, tM: 0, tS: 0, tRunning: false, tEndAt: null, tHold: 0,
-};
-
-const PHASES = ["focus", "break"];
-const MODES = ["focus", "timer"];
 const clamp = (v, min, max, fallback) =>
   Number.isFinite(v) ? Math.min(max, Math.max(min, Math.trunc(v))) : fallback;
 const toStamp = (v) => {
@@ -21,13 +14,18 @@ const toStamp = (v) => {
   const d = new Date(v);
   return Number.isNaN(d.getTime()) ? null : d;
 };
-const shape = (row) => (row ? {
-  workM: row.workM, breakM: row.breakM, soundId: row.soundId, phase: row.phase,
-  pomodoros: row.pomodoros, repeat: row.repeat, mode: row.mode,
-  fRunning: row.fRunning, fEndAt: row.fEndAt ? row.fEndAt.getTime() : null, fHold: row.fHold,
-  tH: row.tH, tM: row.tM, tS: row.tS,
-  tRunning: row.tRunning, tEndAt: row.tEndAt ? row.tEndAt.getTime() : null, tHold: row.tHold,
-} : { ...DEFAULTS });
+// Legacy rows may still carry phase "focus" or an expired running flag; the
+// client only understands "work"/"break" and an idle finished session.
+const shape = (row) =>
+  normalizeTimer(
+    row
+      ? {
+          ...row,
+          fEndAt: row.fEndAt ? row.fEndAt.getTime() : null,
+          tEndAt: row.tEndAt ? row.tEndAt.getTime() : null,
+        }
+      : null,
+  );
 
 /** Defaults until the account saves something, so a new account is never null. */
 router.get("/", async (req, res, next) => {
@@ -44,14 +42,14 @@ router.put("/", async (req, res, next) => {
   try {
     const { id: userId } = req.user;  // req.user is { id, email }
     const b = req.body?.settings ?? req.body ?? {};
-    const data = {
+    const normalized = normalizeTimer({
       workM: clamp(b.workM, 1, 240, DEFAULTS.workM),
       breakM: clamp(b.breakM, 1, 120, DEFAULTS.breakM),
       soundId: cleanText(b.soundId, 50) || DEFAULTS.soundId,
-      phase: PHASES.includes(b.phase) ? b.phase : DEFAULTS.phase,
+      phase: b.phase,
       pomodoros: clamp(b.pomodoros, 0, 9999, DEFAULTS.pomodoros),
       repeat: typeof b.repeat === "boolean" ? b.repeat : DEFAULTS.repeat,
-      mode: MODES.includes(b.mode) ? b.mode : DEFAULTS.mode,
+      mode: b.mode,
       fRunning: !!b.fRunning,
       fEndAt: toStamp(b.fEndAt),
       fHold: clamp(b.fHold, 0, 24 * 60 * 60, DEFAULTS.fHold),
@@ -61,6 +59,11 @@ router.put("/", async (req, res, next) => {
       tRunning: !!b.tRunning,
       tEndAt: toStamp(b.tEndAt),
       tHold: clamp(b.tHold, 0, 24 * 60 * 60, DEFAULTS.tHold),
+    });
+    const data = {
+      ...normalized,
+      fEndAt: normalized.fEndAt == null ? null : new Date(normalized.fEndAt),
+      tEndAt: normalized.tEndAt == null ? null : new Date(normalized.tEndAt),
     };
     const row = await prisma.pomodoroSettings.upsert({
       where: { userId },

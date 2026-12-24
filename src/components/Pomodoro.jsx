@@ -13,6 +13,7 @@ const SF =
   "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui, sans-serif";
 
 import { SOUNDS, fireIdle, hasNotifPerm, soundIdFrom, getCtx } from "../lib/pomodoroAudio";
+import { focusAlert, nextPhase, normalizePhase, normalizeTimerState } from "../lib/pomodoroState";
 
 function pad2(n) {
   return String(n).padStart(2, "0");
@@ -38,34 +39,7 @@ function loadState() {
       s = legacy;
     }
   }
-  const base = { workM: 25, breakM: 5, soundId: "mix", phase: "work", pomodoros: 0, repeat: true, mode: "focus", fRunning: false, fEndAt: null, fHold: 0, tH: 0, tM: 10, tS: 0, tRunning: false, tEndAt: null };
-  if (!s || typeof s !== "object") return base;
-  const tEndNow = Date.now();
-  return {
-    workM: Number(s.workM) || base.workM,
-    breakM: Number(s.breakM) || base.breakM,
-    soundId: SOUNDS.some((x) => x.id === s.soundId) ? s.soundId : base.soundId,
-    phase: s.phase === "break" ? "break" : "work",
-    pomodoros: Number(s.pomodoros) || 0,
-    repeat: s.repeat !== false,
-    mode: s.mode === "timer" ? "timer" : "focus",
-    // Keep a running focus session alive across a refresh: restore its absolute
-    // end timestamp only if it is still in the future. Remaining focus time is
-    // preserved while paused (so pause/resume and Stop keep progress).
-    fRunning: !!s.fRunning,
-    fEndAt: !!s.fRunning && Number(s.fEndAt) > Date.now() ? Number(s.fEndAt) : null,
-    fHold: Math.max(0, Number(s.fHold) || 0),
-    tH: Math.max(0, Math.min(99, Number(s.tH) || 0)),
-    tM: Math.max(0, Math.min(59, Number(s.tM) || 0)),
-    tS: Math.max(0, Math.min(59, Number(s.tS) || 0)),
-    // Keep a running plain timer alive across a refresh: restore the absolute
-    // end timestamp only if it is still in the future.
-    tRunning: !!s.tRunning,
-    tEndAt: !!s.tRunning && Number(s.tEndAt) > tEndNow ? Number(s.tEndAt) : null,
-    // A paused plain timer keeps its remaining time across a refresh: without
-    // this, Stop then reload snaps back to the full duration.
-    tHold: Math.max(0, Number(s.tHold) || 0),
-  };
+  return normalizeTimerState(s);
 }
 
 function fmtClock(ms) {
@@ -234,7 +208,7 @@ export default function Pomodoro() {
           setWorkM(r.workM ?? 25);
           setBreakM(r.breakM ?? 5);
           setSoundId(soundIdFrom(r));
-          setPhase(r.phase ?? "work");
+          setPhase(normalizePhase(r.phase));
           setPomodoros(r.pomodoros ?? 0);
           setRepeat(r.repeat ?? true);
           setMode(r.mode ?? "focus");
@@ -365,22 +339,19 @@ export default function Pomodoro() {
     setEndAt(null);
   };
 
-  // Focus finished -> switch phase + raise alert.
+  // Focus finished -> raise alert, switch to the next phase, and leave it
+  // stopped so the rest only starts when the user taps Start.
   useEffect(() => {
     if (!running || !endAt) return;
     if (!Number.isFinite(endAt)) return;
     if (endAt - now > 40) return;
-    const justEnded = phaseRef.current;
+    const justEnded = normalizePhase(phaseRef.current);
     setRunning(false);
     setEndAt(null);
     setHold(0);
-    const nextPhase = justEnded === "work" ? "break" : "work";
     if (justEnded === "work") setPomodoros((p) => p + 1);
-    setPhase(nextPhase);
-    startAlert({
-      kind: justEnded,
-      label: justEnded === "work" ? "Deep work done — time to rest" : "Rest over — back to deep work",
-    });
+    setPhase(nextPhase(justEnded));
+    startAlert(focusAlert(justEnded));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now, endAt, running]);
 
@@ -611,9 +582,9 @@ export default function Pomodoro() {
                 pomodoros={pomodoros}
                 onToggle={running ? pauseFocus : startFocus}
                 onSkip={() => {
-                  const j = phase;
+                  const j = normalizePhase(phase);
                   if (j === "work") setPomodoros((p) => p + 1);
-                  setPhase(j === "work" ? "break" : "work");
+                  setPhase(nextPhase(j));
                   resetFocus();
                 }}
                 onSetWork={(v) => setWorkM(v)}
