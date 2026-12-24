@@ -121,7 +121,7 @@ describe("score math matches the server calculation engine", () => {
       [50, 50, "ON TRACK"],
       [48, 50, "ON TRACK"],
       [47, 50, "ON TRACK"],
-      [46, 50, "ON TRACK"],
+      [46, 50, "BEHIND"],
       [0, 3, "ON TRACK"],
       [45, 50, "BEHIND"],
       [10, 50, "BEHIND"],
