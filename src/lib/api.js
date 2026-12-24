@@ -74,23 +74,28 @@ export function getAccessToken() {
 // A single in-flight promise is shared so a burst of concurrent 401s (the
 // checklist fires a notes and a days save together) mints one token, not several
 // — the server rotates the refresh token, so two racing refreshes would
-// invalidate each other.
+// invalidate each other. The boot restore calls api.refresh directly while
+// mounted widgets already fire authed GETs; both paths share this promise.
 let refreshInFlight = null;
-function refreshAccessToken() {
+function refreshSession(refreshToken) {
   if (refreshInFlight) return refreshInFlight;
-  const rt = getStoredRefreshToken();
+  const rt = refreshToken || getStoredRefreshToken();
   refreshInFlight = request("POST", "/auth/refresh", rt ? { refreshToken: rt } : undefined, {
     authed: false,
   })
     .then((data) => {
       setAccessToken(data.accessToken);
       setStoredRefreshToken(data.refreshToken);
-      return data.accessToken;
+      return data;
     })
     .finally(() => {
       refreshInFlight = null;
     });
   return refreshInFlight;
+}
+
+function refreshAccessToken() {
+  return refreshSession().then((data) => data.accessToken);
 }
 
 async function request(method, path, body, { authed = true, retried = false, timeoutMs = 15000 } = {}) {
@@ -134,7 +139,7 @@ async function request(method, path, body, { authed = true, retried = false, tim
   // A mid-session 401 on an authed call means the 15-minute token expired. Mint a
   // fresh one and retry the same request exactly once; if the refresh itself is
   // rejected the original 401 propagates so the caller can sign the user out.
-  if (res.status === 401 && authed && accessToken && !retried) {
+  if (res.status === 401 && authed && !retried) {
     try {
       await refreshAccessToken();
       return request(method, path, body, { authed, retried: true });
@@ -158,8 +163,7 @@ export const api = {
   login: (body) => request("POST", "/auth/login", body, { authed: false }),
   // The refresh token can arrive as a third-party cookie (dropped cross-site) or
   // as a body token the client persisted; the server accepts either.
-  refresh: (refreshToken) =>
-    request("POST", "/auth/refresh", refreshToken ? { refreshToken } : undefined, { authed: false }),
+  refresh: (refreshToken) => refreshSession(refreshToken),
   logout: (refreshToken) =>
     request("POST", "/auth/logout", refreshToken ? { refreshToken } : undefined),
   me: () => request("GET", "/auth/me"),
